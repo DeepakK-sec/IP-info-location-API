@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Your Location Info</title>
   <style>
+    * {
+      box-sizing: border-box;
+    }
     body {
       font-family: "Segoe UI", Roboto, sans-serif;
       background: linear-gradient(135deg, #74ABE2, #5563DE);
@@ -13,34 +16,96 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      height: 100vh;
+      min-height: 100vh;
       margin: 0;
+      padding: 20px;
     }
     h1 {
       font-size: 2em;
-      margin-bottom: 10px;
+      margin-bottom: 20px;
+      text-align: center;
     }
     .card {
       background: rgba(255, 255, 255, 0.15);
-      padding: 20px 30px;
+      padding: 30px;
       border-radius: 12px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.2);
       backdrop-filter: blur(6px);
       text-align: center;
       min-width: 300px;
+      max-width: 500px;
+      width: 100%;
     }
     .data {
       text-align: left;
       margin-top: 10px;
     }
+    .data p {
+      margin: 12px 0;
+      line-height: 1.6;
+      word-wrap: break-word;
+    }
     .label {
       font-weight: bold;
       color: #ffebcd;
+      display: inline-block;
+      min-width: 90px;
+    }
+    .loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: #fff;
+      animation: spin 1s ease-in-out infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .error {
+      color: #ffcccc;
+      padding: 15px;
+      background: rgba(255, 0, 0, 0.1);
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+    .refresh-btn {
+      margin-top: 20px;
+      padding: 10px 20px;
+      background: rgba(255, 255, 255, 0.2);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      color: #fff;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1em;
+      transition: all 0.3s ease;
+    }
+    .refresh-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: translateY(-2px);
     }
     footer {
-      margin-top: 20px;
-      font-size: 0.8em;
-      opacity: 0.7;
+      margin-top: 30px;
+      font-size: 0.9em;
+      opacity: 0.8;
+      text-align: center;
+    }
+    footer a {
+      color: #fff;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+    }
+    footer a:hover {
+      border-bottom-color: #fff;
+    }
+    @media (max-width: 480px) {
+      h1 {
+        font-size: 1.5em;
+      }
+      .card {
+        padding: 20px;
+      }
     }
   </style>
 </head>
@@ -49,38 +114,80 @@
   <h1>🌍 Your IP & Location Info</h1>
 
   <div class="card" id="info">
+    <div class="loading"></div>
     <p>Loading your details...</p>
   </div>
 
+  <button class="refresh-btn" onclick="getLocationData()" style="display:none;" id="refreshBtn">
+    🔄 Refresh Data
+  </button>
+
   <footer>
-    Powered by <a href="https://ipapi.co/" target="_blank" style="color:#fff;">ipapi.co</a>
+    Powered by <a href="https://ipapi.co/" target="_blank">ipapi.co</a>
   </footer>
 
   <script>
     async function getLocationData() {
       const infoBox = document.getElementById("info");
+      const refreshBtn = document.getElementById("refreshBtn");
+      
+      // Show loading state
+      infoBox.innerHTML = `
+        <div class="loading"></div>
+        <p>Loading your details...</p>
+      `;
+      refreshBtn.style.display = "none";
+      
       try {
         const res = await fetch("https://ipapi.co/json/");
-        if (!res.ok) throw new Error("Failed to fetch location data.");
+        
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+        
         const data = await res.json();
         
+        // Check if API returned an error
+        if (data.error) {
+          throw new Error(data.reason || "API returned an error");
+        }
+        
+        // Display the data
         infoBox.innerHTML = `
           <div class="data">
-            <p><span class="label">IP:</span> ${data.ip}</p>
-            <p><span class="label">City:</span> ${data.city}</p>
-            <p><span class="label">Region:</span> ${data.region}</p>
-            <p><span class="label">Country:</span> ${data.country_name}</p>
-            <p><span class="label">Latitude:</span> ${data.latitude}</p>
-            <p><span class="label">Longitude:</span> ${data.longitude}</p>
-            <p><span class="label">ISP:</span> ${data.org}</p>
-            <p><span class="label">Timezone:</span> ${data.timezone}</p>
+            <p><span class="label">IP Address:</span> ${data.ip || 'N/A'}</p>
+            <p><span class="label">City:</span> ${data.city || 'N/A'}</p>
+            <p><span class="label">Region:</span> ${data.region || 'N/A'}</p>
+            <p><span class="label">Country:</span> ${data.country_name || 'N/A'} ${data.country_emoji || ''}</p>
+            <p><span class="label">Postal Code:</span> ${data.postal || 'N/A'}</p>
+            <p><span class="label">Latitude:</span> ${data.latitude || 'N/A'}</p>
+            <p><span class="label">Longitude:</span> ${data.longitude || 'N/A'}</p>
+            <p><span class="label">ISP:</span> ${data.org || 'N/A'}</p>
+            <p><span class="label">Timezone:</span> ${data.timezone || 'N/A'}</p>
           </div>
         `;
+        
+        // Show refresh button
+        refreshBtn.style.display = "inline-block";
+        
       } catch (error) {
-        infoBox.innerHTML = `<p>❌ Error: ${error.message}</p>`;
+        console.error("Location fetch error:", error);
+        infoBox.innerHTML = `
+          <div class="error">
+            <p><strong>❌ Unable to fetch location data</strong></p>
+            <p>${error.message}</p>
+            <p style="font-size: 0.9em; margin-top: 10px;">
+              This might be due to rate limiting or network issues.
+            </p>
+          </div>
+        `;
+        
+        // Show refresh button even on error
+        refreshBtn.style.display = "inline-block";
       }
     }
 
+    // Load data when page loads
     getLocationData();
   </script>
 
