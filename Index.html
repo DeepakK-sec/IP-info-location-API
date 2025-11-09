@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Location Info</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #74ABE2, #5563DE);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    h1 {
+      font-size: 2em;
+      margin-bottom: 10px;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.15);
+      padding: 20px 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      backdrop-filter: blur(6px);
+      text-align: center;
+      min-width: 300px;
+    }
+    .data {
+      text-align: left;
+      margin-top: 10px;
+    }
+    .label {
+      font-weight: bold;
+      color: #ffebcd;
+    }
+    footer {
+      margin-top: 20px;
+      font-size: 0.8em;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🌍 Your IP & Location Info</h1>
+
+  <div class="card" id="info">
+    <p>Loading your details...</p>
+  </div>
+
+  <footer>
+    Powered by <a href="https://ipapi.co/" target="_blank" style="color:#fff;">ipapi.co</a>
+  </footer>
+
+  <script>
+    async function getLocationData() {
+      const infoBox = document.getElementById("info");
+      try {
+        const res = await fetch("https://ipapi.co/json/");
+        if (!res.ok) throw new Error("Failed to fetch location data.");
+        const data = await res.json();
+        
+        infoBox.innerHTML = `
+          <div class="data">
+            <p><span class="label">IP:</span> ${data.ip}</p>
+            <p><span class="label">City:</span> ${data.city}</p>
+            <p><span class="label">Region:</span> ${data.region}</p>
+            <p><span class="label">Country:</span> ${data.country_name}</p>
+            <p><span class="label">Latitude:</span> ${data.latitude}</p>
+            <p><span class="label">Longitude:</span> ${data.longitude}</p>
+            <p><span class="label">ISP:</span> ${data.org}</p>
+            <p><span class="label">Timezone:</span> ${data.timezone}</p>
+          </div>
+        `;
+      } catch (error) {
+        infoBox.innerHTML = `<p>❌ Error: ${error.message}</p>`;
+      }
+    }
+
+    getLocationData();
+  </script>
+
+</body>
+</html>
